@@ -37,18 +37,20 @@ audio{width:100%;margin-top:10px}[hidden]{display:none!important}
 <button id="trad" class="p">Traduire</button><small> Service gratuit MyMemory : le texte lui est envoyé, avec une limite par jour.</small>
 <div id="lignes"></div></section>
 
-<section><h2>3. La voix</h2>
+<section><h2>3. Vraie émotion (Gemini)</h2>
+<p><small>La voix du téléphone lit, mais ne joue pas. Gemini joue la joie, la colère, la peur.</small></p><label>Clé Gemini<input id="cle" type="password" autocomplete="off"></label><small>La clé n'est pas enregistrée : elle s'efface quand tu fermes la page. La phrase est envoyée à Google, et des frais peuvent s'appliquer selon ton compte. Ensuite, touche « Gemini » sous une phrase.</small>
+<label>Modèle<select id="mod"><option value="gemini-3.1-flash-tts-preview">3.1 (accès gratuit, avec limite)</option><option value="gemini-3.8-flash-tts">3.8 (plus récent)</option></select></label><button id="gtout" class="p">Jouer la scène avec Gemini</button><label><input type="checkbox" id="ug" checked> Utiliser les voix Gemini déjà créées quand la scène joue</label></section>
+
+<section><h2>4. La voix du téléphone</h2>
 <label>Accent<select id="acc"></select></label><small id="nacc"></small>
 <div id="curs"></div></section>
 
-<section><h2>4. Comparer</h2><div id="styles"></div>
+<section><h2>5. Comparer la voix du téléphone</h2><div id="styles"></div>
 <button id="tous">Comparer tous les accents</button></section>
 
-<section><h2>5. Mes notes</h2><div id="notes"></div><button id="part">Partager mes notes</button></section>
+<section><h2>6. Mes notes</h2><div id="notes"></div><button id="part">Partager mes notes</button></section>
 
-<section><h2>6. Vraie émotion (Gemini, facultatif)</h2>
-<label>Clé Gemini<input id="cle" type="password" autocomplete="off"></label><small>La clé n'est pas enregistrée : elle s'efface quand tu fermes la page. La phrase est envoyée à Google, et des frais peuvent s'appliquer selon ton compte. Ensuite, touche « Gemini » sous une phrase.</small>
-<label><input type="checkbox" id="ug" checked> Utiliser les voix Gemini déjà créées quand la scène joue</label></section>
+
 </main>
 <div id="bas"><div id="etat" role="status">Prêt.</div><button id="jouer" class="p">▶ Jouer</button><button id="stop">■ Stop</button></div>
 <script>
@@ -132,7 +134,7 @@ function parler(l,r,n,place){return new Promise(fin=>{if(n!=marche||!l.tr)return
  let u=new SpeechSynthesisUtterance(l.tr),e=EMO[l.e],f=r.emo/100,d=x=>1+(x-1)*f;w=voix[r.v]||voix[0];if(w){u.voice=w;u.lang=w.lang.replace('_','-')}else u.lang=$('vers').value;
  let vit=r.vit/100*d(e[0]);if(place>0)vit=Math.max(vit,Math.min(2,l.tr.length/14/place));
  u.rate=bor(vit,.5,2.2);u.pitch=bor(r.hau/100*QUI[l.q][0]*d(e[1]),.1,2);u.volume=bor(d(e[2]),.2,1);
- let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=()=>{clearTimeout(h);fin()};u.onerror=x=>{clearTimeout(h);if(n==marche&&!/cancel|interrupt/.test(x?.error||'')){arreter();dire('La voix '+LANG[$('vers').value]+' ne répond pas ('+(x?.error||'erreur')+'). Regarde l\'étape 3.')}fin()};speechSynthesis.speak(u)})}
+ let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=()=>{clearTimeout(h);fin()};u.onerror=x=>{clearTimeout(h);if(n==marche&&!/cancel|interrupt/.test(x?.error||'')){arreter();dire('La voix '+LANG[$('vers').value]+' ne répond pas ('+(x?.error||'erreur')+'). Regarde l\'étape 4.')}fin()};speechSynthesis.speak(u)})}
 let son2=null;
 function arreter(){marche++;window.speechSynthesis?.cancel();son2?.pause();son2=null;if(reco){let r=reco;reco=null;r.onend=r.onresult=null;try{r.stop()}catch{}}try{enCours?.stop()}catch{}enCours=null;document.querySelector('.ici')?.classList.remove('ici')}
 async function scene(r,nom){if(!L.some(l=>l.tr)){dire("Il faut d'abord un texte traduit.");return false}let m=media();if(!m){dire("Choisis d'abord un extrait.");return false}
@@ -142,7 +144,8 @@ async function scene(r,nom){if(!L.some(l=>l.tr)){dire("Il faut d'abord un texte 
   if($('src').value!='ex'&&m.t()-l.t>4)continue;
   document.querySelector('.ici')?.classList.remove('ici');$('l'+i)?.classList.add('ici');m.vol(r.fond);await parler(l,r,n,$('src').value=='ex'?0:(L[i+1]?.t??l.t+6)-l.t);if(n==marche)m.vol(100)}
  if(n!=marche)return false;arreter();dire('Terminé : '+nom);return true}
-async function essai(nom,x={}){let r={...regl(),...x},a=voix[r.v],complet=nom+(a?' · '+nomA(tag(a)):'');if(await scene(r,complet)){noter(complet,r,a);return true}return false}
+async function essai(nom,x={}){let g=$('ug').checked;if(nom!='Mes réglages')$('ug').checked=false;try{return await essai2(nom,x)}finally{$('ug').checked=g}}
+async function essai2(nom,x){let r={...regl(),...x},a=voix[r.v],complet=nom+(a?' · '+nomA(tag(a)):'');if(await scene(r,complet)){noter(complet,r,a);return true}return false}
 $('jouer').onclick=()=>essai('Mes réglages');$('stop').onclick=()=>{if(mr)mr.stop();arreter();dire('Arrêté.')};
 $('tous').onclick=async()=>{let vu=new Set(),l=voix.map((v,i)=>[tag(v),i]).filter(([t])=>!vu.has(t)&&vu.add(t));if(!l.length)return dire('Aucune voix pour cette langue.');for(let[,i]of l)if(!await essai('Accent',{v:i}))return};
 
@@ -154,10 +157,18 @@ function afficher(){notes.sort((a,b)=>b.note-a.note);$('notes').replaceChildren(
 $('part').onclick=async()=>{let t=notes.map(n=>`${n.note}/10 ${n.nom} (vitesse ${n.r.vit}, hauteur ${n.r.hau}, émotions ${n.r.emo}, original ${n.r.fond}, voix ${n.voix})`).join('\n')||'Aucune note';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);dire('Notes copiées.')}}catch{}};
 
 // ---------- Gemini ----------
-async function gemini(l){let c=$('cle').value.trim();if(!c)return dire('Colle ta clé Gemini (étape 6).');if(!l.tr)return dire('Cette phrase n\'est pas traduite.');arreter();
- try{if(!l.g){dire('Gemini prépare la voix...');let p={text:l.tr};if(EMO[l.e][3])p.speech_metadata={style:EMO[l.e][3]};
-  let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c},body:JSON.stringify({contents:[{role:'user',parts:[p]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:QUI[l.q][1]}}}})}),j=await r.json();
-  if(!r.ok)throw Error(r.status==429?'limite atteinte':j.error?.message||r.status);let b=j.candidates[0].content.parts[0].inlineData.data;l.g=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),x=>x.charCodeAt(0))],{type:'audio/wav'}))}
-  son2=new Audio(l.g);await son2.play();dire('Voix Gemini : '+l.e)}catch(e){dire('Gemini : '+String(e.message).slice(0,180))}}
+function wav(o){if(String.fromCharCode(...o.slice(0,4))=='RIFF')return o;let h=new DataView(new ArrayBuffer(44)),t=(p,x)=>[...x].forEach((c,i)=>h.setUint8(p+i,c.charCodeAt()));
+ t(0,'RIFF');h.setUint32(4,36+o.length,true);t(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,24000,true);h.setUint32(28,48000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);t(36,'data');h.setUint32(40,o.length,true);return new Blob([h.buffer,o])}
+async function creerG(l){let c=$('cle').value.trim(),mod=$('mod').value,neuf=mod.includes('3.8'),st=EMO[l.e][3],v=QUI[l.q][1],p={text:neuf?l.tr:(st?'Act this line like a movie actor, '+st+': ':'Say: ')+l.tr};
+ if(!c)throw Error('colle ta clé (étape 3)');if(neuf&&st)p.speech_metadata={style:st};
+ let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c},body:JSON.stringify({contents:[{role:'user',parts:[p]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:neuf?{voice:v}:{prebuiltVoiceConfig:{voiceName:v}}}}})}),j=await r.json();
+ if(!r.ok)throw Error(r.status==429?'limite atteinte. Attends une minute, ou réessaie demain':j.error?.message||r.status);
+ let b=j.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData.data;if(!b)throw Error('pas de son reçu, réessaie');
+ l.g=URL.createObjectURL(new Blob([wav(Uint8Array.from(atob(b),x=>x.charCodeAt(0)))],{type:'audio/wav'}))}
+async function gemini(l){if(!l.tr)return dire("Cette phrase n'est pas traduite.");arreter();let n=marche;try{if(!l.g){dire('Gemini prépare la voix...');await creerG(l)}if(n!=marche)return;son2=new Audio(l.g);await son2.play();dire('Voix Gemini : '+l.e)}catch(e){dire('Gemini : '+String(e.message).slice(0,180))}}
+$('mod').onchange=()=>L.forEach(l=>l.g=null);
+$('gtout').onclick=async()=>{let l=L.filter(x=>x.tr);if(!l.length)return dire("Il faut d'abord un texte traduit.");if(l.length>12)return dire('12 phrases au plus, pour ne pas vider ta limite Gemini.');arreter();let n=marche;$('gtout').disabled=true;
+ try{for(let i=0;i<l.length;i++)if(!l[i].g){dire('Gemini prépare la phrase '+(i+1)+' sur '+l.length);await creerG(l[i]);if(n!=marche)return}$('ug').checked=true;if(await scene(regl(),'Scène Gemini'))noter('Gemini '+$('mod').value.slice(7,10),regl())}
+ catch(e){dire('Gemini : '+String(e.message).slice(0,180)+' Les phrases déjà prêtes sont gardées.')}finally{$('gtout').disabled=false}};
 exemple();accents();afficher();
 </script></body></html>
