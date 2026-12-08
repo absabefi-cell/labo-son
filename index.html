@@ -26,10 +26,12 @@ audio{width:100%;margin-top:10px}[hidden]{display:none!important}
 
 <section><h2>1. L'extrait</h2>
 <label>Source<select id="src"><option value="ex">Scène d'exemple (pour commencer tout de suite)</option><option value="yt">Vidéo YouTube</option><option value="mv">Amplificateur (ma voix)</option><option value="au">Son : micro ou fichier</option></select></label>
-<div id="zyt" hidden><label>Lien YouTube<input id="lien" type="url" placeholder="https://youtu.be/..."></label><button id="ouvrir">Ouvrir la vidéo</button><div id="cadre" hidden><div id="lecteur"></div></div></div>
+<div id="zyt" hidden><label>Lien YouTube<input id="lien" type="url" placeholder="https://youtu.be/..."></label><label>Doubler en<select id="vers2"></select></label><label>Clé Gemini<input id="cle2" type="password" autocomplete="off"></label><label><input type="checkbox" id="memo"> Garder la clé sur ce téléphone</label>
+<button id="doubler" class="p gros">Doubler cette vidéo</button><p id="aide"><small>Gemini regarde la partie choisie, écrit les dialogues et les traduit. Ça prend environ une minute. Ensuite, touche ▶ Jouer en bas.</small></p><button id="suite" hidden>Partie suivante →</button><button id="ouvrir">Ouvrir la vidéo seulement</button><div id="cadre" hidden><div id="lecteur"></div></div></div>
 <div id="zau" hidden><p><small>Une page web ne peut pas prendre le son de YouTube directement. Fais jouer la vidéo sur un autre appareil et enregistre avec le micro, ou choisis un fichier audio.</small></p>
 <button id="enr">● Enregistrer au micro</button><label>Fichier audio<input id="fich" type="file" accept="audio/*,video/*"></label><audio id="son" controls hidden></audio></div>
 <div id="zr" hidden class="duo"><label>Début (secondes)<input id="deb" type="number" min="0" value="0"></label><label>Durée<select id="dur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label></div>
+<label id="zdec" hidden>Décalage du doublage : <span id="tdec">0 s</span><input id="dec" type="range" min="-5" max="5" step="0.5" value="0"></label>
 </section>
 
 <div id="zmv" hidden>
@@ -55,7 +57,7 @@ audio{width:100%;margin-top:10px}[hidden]{display:none!important}
 <div id="lignes"></div></section>
 
 <section><h2>3. Vraie émotion (Gemini)</h2>
-<p><small>La voix du téléphone lit, mais ne joue pas. Gemini joue la joie, la colère, la peur.</small></p><label>Clé Gemini<input id="cle" type="password" autocomplete="off"></label><small>La clé n'est pas enregistrée : elle s'efface quand tu fermes la page. La phrase est envoyée à Google, et des frais peuvent s'appliquer selon ton compte. Ensuite, touche « Gemini » sous une phrase.</small>
+<p><small>La voix du téléphone lit, mais ne joue pas. Gemini joue la joie, la colère, la peur.</small></p><label>Clé Gemini<input id="cle" type="password" autocomplete="off"></label><small>La clé s'efface quand tu fermes la page, sauf si tu coches « Garder la clé ». La phrase est envoyée à Google, et des frais peuvent s'appliquer selon ton compte. Ensuite, touche « Gemini » sous une phrase.</small>
 <label>Modèle<select id="mod"><option value="gemini-3.1-flash-tts-preview">3.1 (accès gratuit, avec limite)</option><option value="gemini-3.8-flash-tts">3.8 (plus récent)</option></select></label><button id="gtout" class="p">Jouer la scène avec Gemini</button><label><input type="checkbox" id="ug" checked> Utiliser les voix Gemini déjà créées quand la scène joue</label></section>
 
 <section><h2>4. La voix du téléphone</h2>
@@ -85,24 +87,24 @@ const EX=[[0,'Femme','Joie',{en:'You came back! I am so happy!',fr:'Tu es revenu
 [20,'Femme','Joie',{en:'Come here, my love. It is nothing!',fr:"Viens ici, mon amour. Ce n'est rien !",ar:'تعال هنا يا حبيبي. لا بأس!'}]];
 const STY={Neutre:{vit:110,hau:100,emo:0},'Émotion forte':{vit:110,hau:100,emo:130},'Joyeux et vif':{vit:125,hau:112,emo:100},'Grave et calme':{vit:95,hau:85,emo:60}};
 const CUR=[['ph','Hauteur homme (plus bas = plus grave)',20,120,48],['pf','Hauteur femme',80,180,125],['vit','Vitesse',60,200,110],['hau','Hauteur',60,160,100],['emo','Force des émotions',0,150,80],['fond','Son original pendant la voix',0,100,15]];
-let L=[],yt=null,ytPret=false,voix=[],marche=0,enCours=null,url=null,reco=null,mr=null,notes=[];
+let ytId='',L=[],yt=null,ytPret=false,voix=[],marche=0,enCours=null,url=null,reco=null,mr=null,notes=[];
 try{notes=JSON.parse(localStorage.getItem('labo-notes')||'[]')}catch{}
 const opt=(s,o,v)=>{s.replaceChildren(...Object.entries(o).map(([k,t])=>new Option(t,k)));if(v)s.value=v};
 const el=(t,p={},...k)=>{let e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-opt($('de'),LANG,'en');opt($('vers'),LANG,'ar');
+opt($('de'),LANG,'en');opt($('vers'),LANG,'ar');opt($('vers2'),LANG,'ar');
 for(const[k,n,a,b,d]of CUR){let s=el('span',{textContent:d+' %'}),r=el('input',{type:'range',id:k,min:a,max:b,value:d});r.oninput=()=>s.textContent=r.value+' %';$('curs').append(el('label',{},n+' : ',s,r))}
 for(const n in STY)$('styles').append(el('button',{textContent:'▶ '+n,onclick:()=>essai(n,STY[n])}));
 $('styles').append(el('button',{textContent:'▶ Homme puis femme, dans chaque émotion',onclick:()=>paires()}));
 
 // ---------- Source ----------
-$('src').onchange=()=>{arreter();MV.arreter();if(mr)mr.stop();let s=$('src').value;$('zmv').hidden=s!='mv';$('dbl').hidden=s=='mv';$('zyt').hidden=s!='yt';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex'||s=='mv';if(s=='mv')return dire('Touche Allumer.');L=[];if(s=='ex')exemple();else lignes()};
+$('src').onchange=()=>{arreter();MV.arreter();if(mr)mr.stop();let s=$('src').value;$('zmv').hidden=s!='mv';$('dbl').hidden=s=='mv';$('zyt').hidden=s!='yt';$('zdec').hidden=s=='ex'||s=='mv';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex'||s=='mv';if(s=='mv')return dire('Touche Allumer.');L=[];if(s=='ex')exemple();else lignes()};
 function exemple(){let d=$('de').value,v=$('vers').value;L=EX.map(([t,q,e,x])=>({t,q,e,o:x[d]||x.en,tr:x[v]||''}));lignes();if(L.some(l=>!l.tr))dire('Touche « Traduire » pour cette langue.')}
 $('de').onchange=$('vers').onchange=()=>{arreter();if($('src').value=='ex')exemple();else{L.forEach(l=>{l.tr='';l.g=null});lignes()}accents()};
 const idYt=s=>(s.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
 const api=()=>window.YT?.Player?Promise.resolve():new Promise((ok,non)=>{window.onYouTubeIframeAPIReady=ok;let s=el('script',{src:'https://www.youtube.com/iframe_api'});s.onerror=non;document.head.append(s);setTimeout(non,15000)});
 $('ouvrir').onclick=async()=>{let id=idYt($('lien').value);if(!id)return dire('Colle un lien YouTube valide.');arreter();dire('Chargement de la vidéo...');
- try{await api();$('cadre').hidden=false;if(yt)yt.destroy();ytPret=false;if(!$('lecteur'))$('cadre').replaceChildren(el('div',{id:'lecteur'}));
- yt=new YT.Player('lecteur',{videoId:id,playerVars:{playsinline:1},events:{onReady:()=>{ytPret=true;dire('Vidéo prête. Passe au texte.')},onError:e=>dire('Cette vidéo refuse la lecture intégrée (code '+e.data+'). Essaie une autre.')}})}catch{dire('YouTube ne répond pas.')}};
+ try{await api();$('cadre').hidden=false;if(yt)yt.destroy();ytPret=false;ytId=id;if(!$('lecteur'))$('cadre').replaceChildren(el('div',{id:'lecteur'}));
+ yt=new YT.Player('lecteur',{videoId:id,playerVars:{playsinline:1},events:{onReady:()=>{ytPret=true;if(!$('doubler').disabled)dire('Vidéo prête.')},onError:e=>dire('Cette vidéo refuse la lecture intégrée (code '+e.data+'). Essaie une autre.')}})}catch{dire('YouTube ne répond pas.')}};
 const poser=b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('son').src=url;$('son').hidden=false;$('deb').value=0};
 $('fich').onchange=()=>{let f=$('fich').files[0];if(f){arreter();poser(f);dire('Fichier prêt. Passe au texte.')}};
 $('enr').onclick=async()=>{if(mr)return mr.stop();arreter();try{let s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),m=[],fin=+$('dur').value,d=Date.now();
@@ -110,8 +112,8 @@ $('enr').onclick=async()=>{if(mr)return mr.stop();arreter();try{let s=await navi
  mr.onstop=()=>{clearInterval(h);s.getTracks().forEach(t=>t.stop());poser(new Blob(m,{type:mr.mimeType}));mr=null;$('enr').textContent='● Enregistrer au micro';dire('Extrait enregistré. Passe au texte.')};mr.start();$('enr').textContent="■ Arrêter l'enregistrement"}catch(e){mr=null;dire('Micro refusé ou absent.')}};
 // Une seule interface pour la vidéo, le son et l'exemple
 function media(){let s=$('src').value,deb=+$('deb').value||0;
- if(s=='yt'){if(!ytPret)return null;return{play:()=>{yt.setVolume(100);yt.seekTo(deb,true);yt.playVideo()},stop:()=>yt.pauseVideo(),vol:v=>yt.setVolume(v),t:()=>yt.getCurrentTime()-deb,fini:()=>yt.getPlayerState()==0}}
- if(s=='au'){let a=$('son');if(!a.src)return null;return{play:()=>{a.volume=1;a.currentTime=deb;return a.play()},stop:()=>a.pause(),vol:v=>a.volume=v/100,t:()=>a.currentTime-deb,fini:()=>a.ended}}
+ if(s=='yt'){if(!ytPret)return null;return{play:()=>{yt.setVolume(100);yt.seekTo(deb,true);yt.playVideo()},stop:()=>yt.pauseVideo(),vol:v=>yt.setVolume(v),t:()=>yt.getCurrentTime()-deb-(+$('dec').value),fini:()=>yt.getPlayerState()==0,parti:()=>yt.getPlayerState()==1&&Math.abs(yt.getCurrentTime()-deb)<3}}
+ if(s=='au'){let a=$('son');if(!a.src)return null;return{play:()=>{a.volume=1;a.currentTime=deb;return a.play()},stop:()=>a.pause(),vol:v=>a.volume=v/100,t:()=>a.currentTime-deb-(+$('dec').value),fini:()=>a.ended}}
  let d=0;return{play:()=>{d=performance.now()},stop(){},vol(){},t:()=>(performance.now()-d)/1000,fini:()=>false}}
 
 // ---------- Texte ----------
@@ -159,6 +161,8 @@ let son2=null;
 function arreter(){marche++;window.speechSynthesis?.cancel();son2?.pause();son2=null;if(reco){let r=reco;reco=null;r.onend=r.onresult=null;try{r.stop()}catch{}}try{enCours?.stop()}catch{}enCours=null;document.querySelector('.ici')?.classList.remove('ici')}
 async function scene(r,nom){if(!L.some(l=>l.tr)){dire("Il faut d'abord un texte traduit.");return false}let m=media();if(!m){dire("Choisis d'abord un extrait.");return false}
  arreter();let n=marche;enCours=m;dire('▶ '+nom);try{await m.play()}catch{dire('Lecture refusée par le navigateur.');return false}
+ // La vidéo doit vraiment avoir démarré au bon endroit (chargement, pub)
+ for(let k=0;m.parti&&!m.parti()&&n==marche;k++){if(k==60)dire('Si la vidéo ne part pas, touche ▶ dans la vidéo.');if(k>1200){arreter();dire('La vidéo ne démarre pas.');return false}await dodo(50)}if(n==marche)dire('▶ '+nom);
  for(let i=0;i<L.length&&n==marche;i++){let l=L[i];while(n==marche&&m.t()<l.t&&!m.fini())await dodo(50);if(n!=marche||m.fini())break;
   // Trop en retard sur la vidéo : on saute la phrase
   if($('src').value!='ex'&&m.t()-l.t>4)continue;
@@ -180,6 +184,32 @@ const garder=()=>{try{localStorage.setItem('labo-notes',JSON.stringify(notes))}c
 function afficher(){notes.sort((a,b)=>b.note-a.note);$('notes').replaceChildren(...(notes.length?notes.map(n=>{let s=el('strong',{textContent:n.note+'/10'}),r=el('input',{type:'range',min:0,max:10,value:n.note,ariaLabel:'Note de '+n.nom});r.oninput=()=>{n.note=+r.value;s.textContent=n.note+'/10';garder()};r.onchange=afficher;
  return el('div',{className:'l'},s,' '+n.nom,el('br'),el('small',{textContent:`vitesse ${n.r.vit}, hauteur ${n.r.hau}, homme ${n.r.ph??'?'}, femme ${n.r.pf??'?'}, émotions ${n.r.emo}, original ${n.r.fond}`}),r,el('button',{textContent:'Effacer',onclick:()=>{notes=notes.filter(x=>x!=n);garder();afficher()}}))}):[el('p',{className:'g',textContent:'Joue un essai jusqu\'au bout : il apparaît ici.'})]))}
 $('part').onclick=async()=>{let t=notes.map(n=>`${n.note}/10 ${n.nom} (vitesse ${n.r.vit}, hauteur ${n.r.hau}, homme ${n.r.ph??'?'}, femme ${n.r.pf??'?'}, émotions ${n.r.emo}, original ${n.r.fond}, voix ${n.voix}, voix homme ${n.vh||'même'})`).join('\n')||'Aucune note';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);dire('Notes copiées.')}}catch{}};
+
+// ---------- Doubler une vidéo YouTube ----------
+$('dec').oninput=()=>$('tdec').textContent=$('dec').value+' s';
+$('vers2').onchange=()=>{$('vers').value=$('vers2').value;$('vers').onchange()};$('vers').addEventListener('change',()=>$('vers2').value=$('vers').value);
+const cleMemo=()=>{try{$('memo').checked&&$('cle').value.trim()?localStorage.setItem('labo-cle',$('cle').value.trim()):localStorage.removeItem('labo-cle')}catch{}};
+for(const[a,b]of[['cle','cle2'],['cle2','cle']])$(a).oninput=()=>{$(b).value=$(a).value;cleMemo()};$('memo').onchange=cleMemo;
+try{let c=localStorage.getItem('labo-cle');if(c){$('cle').value=$('cle2').value=c;$('memo').checked=true}}catch{}
+const MODELES=['gemini-3.5-flash','gemini-3.8-flash','gemini-3.1-flash-lite','gemini-2.5-flash'];
+async function regarder(id,deb,dur,vers,cle){
+ let q=`Watch this video clip and listen to all the spoken dialogue. Return every spoken line in order. "t" is when the line starts, as MM:SS counted from the beginning of this clip (the clip lasts ${dur} seconds). "o" is the original line. "tr" is a natural spoken translation in ${{fr:'French',ar:'Modern Standard Arabic',en:'English',es:'Spanish',tr:'Turkish',de:'German',it:'Italian',pt:'Portuguese'}[vers]}, short enough to be said in the same time, like movie dubbing. "q" is who speaks. "e" is the emotion in the voice. "langue" is the two letter code of the original language. Skip music and song lyrics. Keep lines under 15 words.`;
+ let S='STRING',corps=JSON.stringify({contents:[{role:'user',parts:[{fileData:{fileUri:'https://www.youtube.com/watch?v='+id},videoMetadata:{startOffset:deb+'s',endOffset:deb+dur+'s'}},{text:q}]}],generationConfig:{mediaResolution:'MEDIA_RESOLUTION_LOW',responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{langue:{type:S},lignes:{type:'ARRAY',items:{type:'OBJECT',properties:{t:{type:S},o:{type:S},tr:{type:S},q:{type:S,enum:Object.keys(QUI)},e:{type:S,enum:Object.keys(EMO)}},required:['t','o','tr','q','e']}}},required:['langue','lignes']}}});
+ let err='';for(const m of MODELES){let R=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cle},body:corps}),j=await R.json().catch(()=>({}));
+  if(R.ok){let t=j.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');if(t)try{return JSON.parse(t)}catch{}err='réponse incomplète';continue}
+  err=R.status==429?'limite gratuite atteinte, réessaie plus tard':j.error?.message||'erreur '+R.status;if(/api key/i.test(err))throw Error('ta clé ne marche pas');if(R.status==400||R.status==403)throw Error(err)}throw Error(err)}
+async function doubler(){let id=idYt($('lien').value),cle=$('cle').value.trim(),deb=Math.max(0,Math.floor(+$('deb').value||0)),dur=+$('dur').value,vers=$('vers').value;
+ if(!id)return dire('Colle un lien YouTube valide.');if(!cle)return dire('Il faut une clé Gemini gratuite : aistudio.google.com/apikey');
+ arreter();let n=marche,d=Date.now(),h=0;$('doubler').disabled=$('suite').disabled=true;
+ try{if(ytId!=id||!ytPret)$('ouvrir').onclick();n=marche;h=setInterval(()=>n==marche&&dire('Gemini regarde la vidéo... '+Math.round((Date.now()-d)/1000)+' s'),1000);
+  let r=await regarder(id,deb,dur,vers,cle);for(let k=0;!ytPret&&k<150&&n==marche;k++)await dodo(100);if(n!=marche||vers!=$('vers').value||$('src').value!='yt')return;
+  let l=(r.lignes||[]).map(x=>({t:sec(String(x.t)),o:x.o,tr:x.tr,q:QUI[x.q]?x.q:'Homme',e:EMO[x.e]?x.e:'Neutre'})).filter(x=>x.tr&&x.t>=0);
+  // Gemini compte parfois depuis le début de la vidéo au lieu du début de la partie
+  if(deb&&l.length&&Math.max(...l.map(x=>x.t))>dur)l.forEach(x=>x.t-=deb);
+  l=l.filter(x=>x.t>=-1&&x.t<=dur).sort((a,b)=>a.t-b.t);l.forEach(x=>x.t=Math.max(0,x.t));
+  if(LANG[r.langue])$('de').value=r.langue;L=l;lignes();$('suite').hidden=false;dire(l.length?l.length+' phrases prêtes. Touche ▶ Jouer.':'Pas de dialogue dans cette partie. Essaie la partie suivante.')}
+ catch(e){if(n==marche)dire('Doublage impossible : '+String(e.message).slice(0,200))}finally{clearInterval(h);$('doubler').disabled=$('suite').disabled=false}}
+$('doubler').onclick=doubler;$('suite').onclick=()=>{$('deb').value=(+$('deb').value||0)+ +$('dur').value;doubler()};
 
 // ---------- Gemini ----------
 function wav(o){if(String.fromCharCode(...o.slice(0,4))=='RIFF')return o;let h=new DataView(new ArrayBuffer(44)),t=(p,x)=>[...x].forEach((c,i)=>h.setUint8(p+i,c.charCodeAt()));
