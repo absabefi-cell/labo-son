@@ -20,11 +20,12 @@ audio{width:100%;margin-top:10px}[hidden]{display:none!important}
 #bas{position:fixed;left:0;right:0;bottom:0;background:var(--c);border-top:1px solid var(--b);padding:8px 16px;display:flex;gap:8px;align-items:center}
 #etat{flex:1;font-size:.9em;max-height:4.4em;overflow:auto}
 .sel{background:var(--v);color:#fff;border-color:var(--v)}#v-niv{height:14px;background:var(--f);border:1px solid var(--b);border-radius:8px;overflow:hidden;margin-top:8px}#v-niv i{display:block;height:100%;width:0;background:var(--v)}#v-niv i.trop{background:#d33}
+.gros{width:100%;font-size:1.25em;padding:18px}.gros.on{background:#c62828;border-color:#c62828;color:#fff}.console{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}.console label{font-size:.92em}#v-lres{display:block;color:var(--v);margin:10px 0}
 </style></head><body><main>
 <h1>Labo Son</h1><p class="g">Choisis un extrait, essaie plusieurs doublages, note le meilleur. Ouvre cette page dans Chrome.</p>
 
 <section><h2>1. L'extrait</h2>
-<label>Source<select id="src"><option value="ex">Scène d'exemple (pour commencer tout de suite)</option><option value="yt">Vidéo YouTube</option><option value="mv">Enregistrer ma voix</option><option value="au">Son : micro ou fichier</option></select></label>
+<label>Source<select id="src"><option value="ex">Scène d'exemple (pour commencer tout de suite)</option><option value="yt">Vidéo YouTube</option><option value="mv">Amplificateur (ma voix)</option><option value="au">Son : micro ou fichier</option></select></label>
 <div id="zyt" hidden><label>Lien YouTube<input id="lien" type="url" placeholder="https://youtu.be/..."></label><button id="ouvrir">Ouvrir la vidéo</button><div id="cadre" hidden><div id="lecteur"></div></div></div>
 <div id="zau" hidden><p><small>Une page web ne peut pas prendre le son de YouTube directement. Fais jouer la vidéo sur un autre appareil et enregistre avec le micro, ou choisis un fichier audio.</small></p>
 <button id="enr">● Enregistrer au micro</button><label>Fichier audio<input id="fich" type="file" accept="audio/*,video/*"></label><audio id="son" controls hidden></audio></div>
@@ -32,13 +33,15 @@ audio{width:100%;margin-top:10px}[hidden]{display:none!important}
 </section>
 
 <div id="zmv" hidden>
-<section><h2>2. Enregistrer ma voix</h2><button id="v-enr" class="p">● Enregistrer</button><div id="v-niv"><i></i></div><p><small>Tiens le téléphone à 20 cm, dans une pièce calme. Si la barre devient rouge, éloigne-toi un peu.</small></p>
-<label><input type="checkbox" id="v-bruit"> Réduire le bruit de fond (peut abîmer les longues notes du madd)</label><label>Ou un fichier audio<input id="v-fich" type="file" accept="audio/*"></label></section>
-<section><h2>3. L'émotion</h2><div id="v-emo"></div><p><small>Joie, colère, tristesse et peur changent la hauteur et la vitesse. Pour le Coran, garde « Naturelle » ou « Recueillement » : les durées du tajwid restent exactes.</small></p></section>
-<section><h2>4. L'amplification</h2><div id="v-amb"></div></section>
-<section><h2>5. Régler</h2><div id="v-curs"></div></section>
-<section><h2>6. Écouter et garder</h2><button id="v-avant">▶ Avant</button><button id="v-apres" class="p">▶ Après</button><button id="v-garder">Télécharger</button></section>
-<section><h2>7. En direct, comme un micro de mosquée</h2><p><small>Ta voix sort transformée pendant que tu parles. <b>Branche des écouteurs avec fil ou un haut-parleur éloigné</b>, sinon ça va siffler fort. Commence avec le volume bas. En Bluetooth, il y aura du retard.</small></p><button id="v-direct">● Démarrer le direct</button></section>
+<section><h2>2. L'amplificateur</h2><button id="v-direct" class="p gros">⏻ Allumer</button><div id="v-niv"><i></i></div>
+<p><small><b>Branche un haut-parleur avec fil, ou des écouteurs.</b> Avec le haut-parleur du téléphone, ça va siffler. En Bluetooth, ta voix arrive en retard. Commence avec le volume bas.</small></p>
+<button id="v-edir">● Enregistrer ce que j'entends</button><audio id="v-res" controls hidden></audio><a id="v-lres" hidden>Télécharger cet enregistrement</a></section>
+<section><h2>3. L'ambiance</h2><div id="v-amb"></div></section>
+<section><h2>4. Les boutons de réglage</h2><div id="v-curs" class="console"></div><button id="v-sauve">Mémoriser mon réglage</button></section>
+<section><h2>5. Enregistrer, puis transformer</h2><p><small>Pour essayer plusieurs sons sur le même enregistrement, sans haut-parleur branché.</small></p><button id="v-enr">● Enregistrer ma voix</button>
+<label><input type="checkbox" id="v-bruit"> Réduire le bruit de fond (peut abîmer les longues notes du madd)</label><label>Ou un fichier audio<input id="v-fich" type="file" accept="audio/*"></label>
+<p>Émotion</p><div id="v-emo"></div><p><small>Pour le Coran, garde « Naturelle » ou « Recueillement » : les durées du tajwid restent exactes. Les autres changent la hauteur et la vitesse, seulement sur un enregistrement.</small></p>
+<button id="v-avant">▶ Avant</button><button id="v-apres" class="p">▶ Après</button><button id="v-garder">Télécharger</button></section>
 </div>
 
 <div id="dbl">
@@ -90,7 +93,7 @@ for(const n in STY)$('styles').append(el('button',{textContent:'▶ '+n,onclick:
 $('styles').append(el('button',{textContent:'▶ Homme puis femme, dans chaque émotion',onclick:()=>paires()}));
 
 // ---------- Source ----------
-$('src').onchange=()=>{arreter();MV.arreter();if(mr)mr.stop();let s=$('src').value;$('zmv').hidden=s!='mv';$('dbl').hidden=s=='mv';$('zyt').hidden=s!='yt';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex'||s=='mv';if(s=='mv')return dire('Touche Enregistrer.');L=[];if(s=='ex')exemple();else lignes()};
+$('src').onchange=()=>{arreter();MV.arreter();if(mr)mr.stop();let s=$('src').value;$('zmv').hidden=s!='mv';$('dbl').hidden=s=='mv';$('zyt').hidden=s!='yt';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex'||s=='mv';if(s=='mv')return dire('Touche Allumer.');L=[];if(s=='ex')exemple();else lignes()};
 function exemple(){let d=$('de').value,v=$('vers').value;L=EX.map(([t,q,e,x])=>({t,q,e,o:x[d]||x.en,tr:x[v]||''}));lignes();if(L.some(l=>!l.tr))dire('Touche « Traduire » pour cette langue.')}
 $('de').onchange=$('vers').onchange=()=>{arreter();if($('src').value=='ex')exemple();else{L.forEach(l=>{l.tr='';l.g=null});lignes()}accents()};
 const idYt=s=>(s.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
@@ -194,15 +197,19 @@ $('gtout').onclick=async()=>{let l=L.filter(x=>x.tr);if(!l.length)return dire("I
 // ---------- Ma voix : émotion et amplification ----------
 const MV=(()=>{const $=i=>document.getElementById('v-'+i);
 // amplification, réverbération, durée de la salle (dixièmes de s), écho, retard de l'écho (ms), graves, clarté (dB)
-const CUR=[['amp','Amplification',50,400,' %'],['rev','Réverbération',0,100,' %'],['sal','Grandeur de la salle',5,70,''],['ech','Écho',0,70,' %'],['ret','Temps entre les échos',80,700,' ms'],['gra','Graves',-10,12,' dB'],['cla','Clarté',-8,12,' dB']];
-const AMB={'Naturelle amplifiée':[180,0,10,0,300,0,2],'Studio':[180,12,8,0,300,3,4],'Petite mosquée':[180,35,18,0,300,2,3],'Grande mosquée':[190,50,38,10,320,2,3],'Haram':[200,60,60,18,420,3,3],'Haut-parleur avec écho':[220,20,20,40,380,-3,6]};
+const CUR=[['amp','Volume',0,400,' %'],['mic','Sensibilité du micro',20,300,' %'],['gra','Graves',-15,15,' dB'],['med','Médiums',-12,12,' dB'],['aig','Aigus',-15,15,' dB'],['cla','Clarté',-8,12,' dB'],['ech','Écho',0,70,' %'],['ret','Temps entre les échos',80,700,' ms'],['rev','Réverbération',0,100,' %'],['sal','Grandeur de la salle',5,70,'']];
+const C0={amp:180,gra:0,med:0,aig:0,cla:2,ech:0,ret:300,rev:0,sal:10,ban:null};
+const AMB={'Naturelle':{},'Studio':{rev:12,sal:8,gra:3,cla:4,aig:2},'Conférence':{amp:200,rev:10,sal:14,gra:-3,cla:5},'Petite mosquée':{rev:35,sal:18,gra:2,cla:3},'Grande mosquée':{amp:190,rev:50,sal:38,ech:10,ret:320,gra:2,cla:3},'Haram':{amp:200,rev:60,sal:60,ech:18,ret:420,gra:3,cla:3},'Minaret':{amp:220,rev:20,sal:25,ech:40,ret:420,gra:-6,cla:6,ban:[250,5500]},'Stade':{amp:220,rev:35,sal:45,ech:35,ret:550,cla:4},'Grotte':{rev:75,sal:50,ech:25,ret:180,gra:5,cla:-2},'Radio':{amp:200,gra:6,cla:5,aig:3},'Téléphone':{amp:200,med:6,ban:[350,3200]}};
+try{let m=JSON.parse(localStorage.getItem('labo-ampli'));if(m)AMB['Mon réglage']=m}catch{}
+let ban=null,ambN='Naturelle';
 // Émotion : hauteur, vitesse, graves, clarté, tremblement, force
 const EMO={Naturelle:[1,1,0,0,0,0],Recueillement:[1,1,3,-3,0,0],Joie:[1.12,1.07,-1,4,0,0],'Colère':[.94,1.1,3,6,0,2.5],Tristesse:[.93,.88,2,-5,.08,0],Peur:[1.07,1.08,-3,2,.35,0]};
-let emo='Naturelle',fait=null,buf=null,ctx=null,g=null,src=null,flux=null,mr=null,n=0,anim=0;
-const val=()=>{let r=Object.fromEntries(CUR.map(([k])=>[k,+$(k).value]));r.gra+=EMO[emo][2];r.cla+=EMO[emo][3];return r};
+let garde=0,veille=null,md=null,emo='Naturelle',fait=null,buf=null,ctx=null,g=null,src=null,flux=null,mr=null,n=0,anim=0;
+const val=()=>{let r=Object.fromEntries(CUR.map(([k])=>[k,+$(k).value]));r.gra+=EMO[emo][2];r.cla+=EMO[emo][3];r.ban=ban;return r};
 for(const[k,t,a,b,u]of CUR){let s=el('span'),r=el('input',{type:'range',id:'v-'+k,min:a,max:b});r.maj=()=>s.textContent=r.value+u;r.oninput=()=>{r.maj();g?.regler(val())};$('curs').append(el('label',{},t+' : ',s,r))}
-function ambiance(nom){AMB[nom].forEach((v,i)=>{let r=$(CUR[i][0]);r.value=v;r.maj()});[...$('amb').children].forEach(b=>b.className=b.textContent==nom?'sel':'');g?.regler(val())}
-for(const nom in AMB)$('amb').append(el('button',{textContent:nom,onclick:()=>ambiance(nom)}));
+function ambiance(nom){ambN=nom;let a={...C0,...AMB[nom]};ban=a.ban;for(const[k]of CUR)if(k in a){$(k).value=a[k];$(k).maj()}[...$('amb').children].forEach(b=>b.className=b.textContent==nom?'sel':'');g?.regler(val())}
+const boutons=()=>$('amb').replaceChildren(...Object.keys(AMB).map(nom=>el('button',{textContent:nom,onclick:()=>ambiance(nom)})));boutons();$('mic').value=100;$('mic').maj();
+$('sauve').onclick=()=>{AMB['Mon réglage']={...Object.fromEntries(CUR.map(([k])=>[k,+$(k).value])),ban};try{localStorage.setItem('labo-ampli',JSON.stringify(AMB['Mon réglage']))}catch{}boutons();ambiance('Mon réglage');dire('Mémorisé : « Mon réglage » est dans les ambiances.')};
 for(const nom in EMO)$('emo').append(el('button',{textContent:nom,className:nom==emo?'sel':'',onclick:()=>{let joue=!!g&&!!src;emo=nom;[...$('emo').children].forEach(b=>b.className=b.textContent==nom?'sel':'');if(joue)jouer(true);else g?.regler(val())}}));
 // Allonge ou raccourcit sans changer la hauteur : on recolle des morceaux de 40 ms là où les ondes se ressemblent
 function etirer(x,f,k){let N=Math.floor(f*.04)&~1,H=N/2,S=Math.floor(f*.012),n=Math.floor(x.length*k),y=new Float32Array(n+N),w=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),p=0;
@@ -212,26 +219,30 @@ function voixEmue(){if(fait?.b==buf&&fait.e==emo)return fait.r;let[h,t,,,tr,fo]=
 // Salle artificielle : un son qui s'éteint doucement, de plus en plus sourd
 function salle(c,s){let f=c.sampleRate,d=Math.floor(f*.02),b=c.createBuffer(2,Math.floor(f*s)+d,f);for(let k=0;k<2;k++){let x=b.getChannelData(k),y=0;for(let i=d;i<x.length;i++){let t=(i-d)/(x.length-d);y+=(.75-.6*t)*((Math.random()*2-1)-y);x[i]=y*Math.pow(1-t,2)*Math.exp(-3.5*t)}}return b}
 function graphe(c,entree,r){let F=(type,f)=>{let x=c.createBiquadFilter();x.type=type;x.frequency.value=f;return x},G=()=>c.createGain();
- let hp=F('highpass',75),gr=F('lowshelf',190),cl=F('peaking',3200),co=c.createDynamicsCompressor(),rv=c.createConvolver(),wr=G(),de=c.createDelay(1),fb=G(),we=G(),am=G(),li=c.createDynamicsCompressor(),an=c.createAnalyser(),sa=0;
+ let hp=F('highpass',75),gr=F('lowshelf',190),cl=F('peaking',3200),me=F('peaking',900),ai=F('highshelf',6500),lp=F('lowpass',20000),pre=G(),co=c.createDynamicsCompressor(),rv=c.createConvolver(),wr=G(),de=c.createDelay(1),fb=G(),we=G(),am=G(),li=c.createDynamicsCompressor(),an=c.createAnalyser(),sa=0;
  cl.Q.value=.8;co.threshold.value=-26;co.ratio.value=3;co.attack.value=.01;co.release.value=.25;li.threshold.value=-8;li.knee.value=4;li.ratio.value=20;li.attack.value=.002;li.release.value=.15;
- entree.connect(hp).connect(gr).connect(cl).connect(co);co.connect(am);co.connect(rv).connect(wr).connect(am);co.connect(de);de.connect(fb).connect(de);de.connect(we);we.connect(am);we.connect(rv);am.connect(li).connect(an);an.connect(c.destination);
- let o={an,regler(r){gr.gain.value=r.gra;cl.gain.value=r.cla;am.gain.value=r.amp/100*.6;wr.gain.value=r.rev/100*1.6;we.gain.value=r.ech/100;fb.gain.value=r.ech/100*.6;de.delayTime.value=r.ret/1000;if(r.sal!=sa){sa=r.sal;rv.buffer=salle(c,sa/10)}},couper(){try{entree.disconnect();an.disconnect()}catch{}}};o.regler(r);return o}
+ me.Q.value=.8;entree.connect(pre).connect(hp).connect(gr).connect(me).connect(cl).connect(ai).connect(lp).connect(co);co.connect(am);co.connect(rv).connect(wr).connect(am);co.connect(de);de.connect(fb).connect(de);de.connect(we);we.connect(am);we.connect(rv);am.connect(li).connect(an);an.connect(c.destination);
+ let o={an,am,regler(r){pre.gain.value=r.mic/100;me.gain.value=r.med;ai.gain.value=r.aig;hp.frequency.value=r.ban?.[0]??75;lp.frequency.value=r.ban?.[1]??20000;gr.gain.value=r.gra;cl.gain.value=r.cla;am.gain.value=r.amp/100*.6;wr.gain.value=r.rev/100*1.6;we.gain.value=r.ech/100;fb.gain.value=r.ech/100*.6;de.delayTime.value=r.ret/1000;if(r.sal!=sa){sa=r.sal;rv.buffer=salle(c,sa/10)}},couper(){try{entree.disconnect();an.disconnect()}catch{}}};o.regler(r);return o}
 const contexte=async()=>{ctx??=new(window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});await ctx.resume();return ctx};
 function barre(an){cancelAnimationFrame(anim);let x=new Float32Array(an.fftSize),b=$('niv').firstChild;(function f(){an.getFloatTimeDomainData(x);let m=0;for(let v of x)m=Math.max(m,Math.abs(v));b.style.width=Math.min(100,m*100)+'%';b.className=m>.95?'trop':'';anim=requestAnimationFrame(f)})()}
-function arreter(){n++;cancelAnimationFrame(anim);$('niv').firstChild.style.width=0;if(src){src.onended=null;try{src.stop()}catch{}try{src.disconnect()}catch{}src=null}g?.couper();g=null;if(mr)mr.stop();else{flux?.getTracks().forEach(t=>t.stop());flux=null}$('direct').textContent='● Démarrer le direct'}
+function arreter(){n++;cancelAnimationFrame(anim);$('niv').firstChild.style.width=0;if(src){src.onended=null;try{src.stop()}catch{}try{src.disconnect()}catch{}src=null}g?.couper();g=null;if(mr)mr.stop();else{flux?.getTracks().forEach(t=>t.stop());flux=null}$('direct').textContent='⏻ Allumer';$('direct').classList.remove('on');clearInterval(garde);veille?.release?.().catch?.(()=>{});veille=null;if(md?.state=='recording')md.stop()}
 const micro=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:$('bruit').checked,autoGainControl:false,channelCount:1}});
 async function charger(b){try{buf=await(await contexte()).decodeAudioData(await b.arrayBuffer());dire('Prêt : '+Math.round(buf.duration)+' s. Touche « Après ».')}catch{dire('Ce son ne peut pas être lu.')}}
 $('enr').onclick=async()=>{if(mr)return mr.stop();arreter();let k=n;try{let c=await contexte(),s=await micro();if(k!=n)return s.getTracks().forEach(t=>t.stop());flux=s;let m=[],d=Date.now(),a=c.createAnalyser(),e=c.createMediaStreamSource(s);e.connect(a);barre(a);
  let r=mr=new MediaRecorder(s,{audioBitsPerSecond:192000}),h=setInterval(()=>{let t=Math.floor((Date.now()-d)/1000);dire('Enregistrement : '+t+' s');if(t>=600)r.state=='recording'&&r.stop()},500);r.ondataavailable=x=>m.push(x.data);
- r.onstop=()=>{clearInterval(h);cancelAnimationFrame(anim);$('niv').firstChild.style.width=0;e.disconnect();s.getTracks().forEach(t=>t.stop());flux=null;mr=null;$('enr').textContent='● Enregistrer';charger(new Blob(m,{type:r.mimeType}))};r.start();$('enr').textContent="■ Arrêter l'enregistrement"}catch{mr=null;dire('Micro refusé ou absent. Ouvre la page dans Chrome.')}};
+ r.onstop=()=>{clearInterval(h);cancelAnimationFrame(anim);$('niv').firstChild.style.width=0;e.disconnect();s.getTracks().forEach(t=>t.stop());flux=null;mr=null;$('enr').textContent='● Enregistrer ma voix';charger(new Blob(m,{type:r.mimeType}))};r.start();$('enr').textContent="■ Arrêter l'enregistrement"}catch{mr=null;dire('Micro refusé ou absent. Ouvre la page dans Chrome.')}};
 $('fich').onchange=()=>{let f=$('fich').files[0];if(f){arreter();charger(f)}};
 async function jouer(effet){if(mr)return dire("Arrête d'abord l'enregistrement.");if(!buf)return dire("Enregistre d'abord ta voix.");arreter();let k=n,c=await contexte();if(k!=n)return;src=c.createBufferSource();src.buffer=effet?voixEmue():buf;if(effet){g=graphe(c,src,val());barre(g.an)}else src.connect(c.destination);src.onended=()=>{src=null;setTimeout(()=>{if(k==n){arreter();dire('Terminé.')}},effet?+$('sal').value*100:0)};src.start();dire(effet?emo+'. Tu peux changer les réglages pendant la lecture.':'Ta voix originale.')}
 $('avant').onclick=()=>jouer(false);$('apres').onclick=()=>jouer(true);
-$('direct').onclick=async()=>{if(mr)return dire("Arrête d'abord l'enregistrement.");if(flux){arreter();return dire('Direct arrêté.')}arreter();let k=n;try{let c=await contexte(),s=await micro();if(k!=n)return s.getTracks().forEach(t=>t.stop());flux=s;g=graphe(c,c.createMediaStreamSource(s),val());barre(g.an);$('direct').textContent='■ Arrêter le direct';dire('En direct. Si ça siffle, touche Stop.')}catch{dire('Micro refusé ou absent.')}};
+// Sifflement (larsen) : un son aigu, fort et fixe pendant 1,5 s. On baisse le volume de moitié.
+function surveiller(){let a=g.an,x=new Uint8Array(a.frequencyBinCount),y=new Float32Array(a.fftSize),pas=0,av=0;clearInterval(garde);garde=setInterval(()=>{a.getByteFrequencyData(x);a.getFloatTimeDomainData(y);let m=0,k=0;for(let v of y)m=Math.max(m,Math.abs(v));for(let i=1;i<x.length;i++)if(x[i]>x[k])k=i;
+ pas=m>.45&&k*ctx.sampleRate/a.fftSize>700&&Math.abs(k-av)<=1?pas+1:0;av=k;if(pas>=10){pas=0;$('amp').value=Math.round($('amp').value/2);$('amp').maj();g?.regler(val());dire('Ça siffle : volume baissé. Éloigne le micro du haut-parleur.')}},150)}
+$('edir').onclick=()=>{if(md?.state=='recording')return md.stop();if(!g||!flux||mr)return dire("Allume d'abord l'amplificateur.");let d=ctx.createMediaStreamDestination(),m=[],r=md=new MediaRecorder(d.stream,{audioBitsPerSecond:192000});g.an.connect(d);r.ondataavailable=e=>m.push(e.data);r.onstop=()=>{let b=new Blob(m,{type:r.mimeType}),u=URL.createObjectURL(b);if($('res').src)URL.revokeObjectURL($('res').src);$('res').src=$('lres').href=u;$('lres').download='ampli.'+(r.mimeType.includes('mp4')?'m4a':'webm');$('res').hidden=$('lres').hidden=false;$('edir').textContent="● Enregistrer ce que j'entends";dire('Enregistré. Éteins l\'amplificateur avant de le réécouter.')};r.start();$('edir').textContent="■ Arrêter l'enregistrement";dire('Enregistrement en cours.')};
+$('direct').onclick=async()=>{if(mr)return dire("Arrête d'abord l'enregistrement.");if(flux){arreter();return dire('Éteint.')}arreter();let k=n;try{let c=await contexte(),s=await micro();if(k!=n)return s.getTracks().forEach(t=>t.stop());flux=s;g=graphe(c,c.createMediaStreamSource(s),val());barre(g.an);$('direct').textContent='⏻ Éteindre';$('direct').classList.add('on');surveiller();navigator.wakeLock?.request('screen').then(v=>{if(k==n)veille=v;else v.release()}).catch(()=>{});dire('Allumé. Parle, et règle le son.')}catch{dire('Micro refusé ou absent.')}};
 async function rendre(){let b=voixEmue(),r=val(),f=b.sampleRate,c=new OfflineAudioContext(2,Math.ceil((b.duration+r.sal/10+(r.ech?1.5:0))*f),f),s=c.createBufferSource();s.buffer=b;graphe(c,s,r);s.start();return c.startRendering()}
 function wav(b){let L=b.getChannelData(0),R=b.getChannelData(1),N=L.length,m=0;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(L[i]),Math.abs(R[i]));let k=m>.97?.97/m:1,v=new DataView(new ArrayBuffer(44+N*4)),t=(p,x)=>[...x].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt()));
  t(0,'RIFF');v.setUint32(4,36+N*4,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,N*4,true);for(let i=0;i<N;i++){v.setInt16(44+i*4,L[i]*k*32767,true);v.setInt16(46+i*4,R[i]*k*32767,true)}return new Blob([v],{type:'audio/wav'})}
 $('garder').onclick=async()=>{if(mr)return dire("Arrête d'abord l'enregistrement.");if(!buf)return dire("Enregistre d'abord ta voix.");arreter();dire('Préparation du fichier...');$('garder').disabled=true;try{let u=URL.createObjectURL(wav(await rendre()));el('a',{href:u,download:'ma-voix.wav'}).click();setTimeout(()=>URL.revokeObjectURL(u),60000);dire('Fichier enregistré dans Téléchargements.')}catch{dire('Enregistrement trop long pour ce téléphone.')}finally{$('garder').disabled=false}};
-ambiance('Naturelle amplifiée');return{arreter,jouer,rendre,ambiance,AMB,EMO,etirer,choix:e=>emo=e,mettre:b=>buf=b,ctx:contexte,pret:()=>buf}})();
+ambiance('Naturelle');return{arreter,jouer,rendre,ambiance,AMB,EMO,etirer,choix:e=>emo=e,mettre:b=>buf=b,ctx:contexte,pret:()=>buf}})();
 exemple();accents();afficher();
 </script></body></html>
