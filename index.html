@@ -114,23 +114,25 @@ $('trad').onclick=async()=>{let d=$('de').value,v=$('vers').value;if(!L.length)r
   dire('Traduction prête. Choisis les émotions, puis Jouer.')}catch(e){dire('Traduction arrêtée : '+e.message+'. Tu peux écrire le texte à la main.')}finally{$('trad').disabled=false;lignes()}};
 function lignes(){$('lignes').replaceChildren(...L.map((l,i)=>{let ch=(o,k)=>{let s=el('select');s.ariaLabel=k=='q'?'Personnage':'Émotion';opt(s,Object.fromEntries(Object.keys(o).map(x=>[x,x])),l[k]);s.onchange=()=>{l[k]=s.value;l.g=null;};return s};
  let t=el('textarea',{value:l.tr,dir:'auto',placeholder:'Traduction',ariaLabel:'Traduction de la phrase '+(i+1)});t.oninput=()=>{l.tr=t.value;l.g=null};
- return el('div',{className:'l',id:'l'+i},el('small',{textContent:Math.floor(l.t/60)+':'+String(Math.floor(l.t%60)).padStart(2,'0')+'  '+l.o}),t,el('div',{className:'duo'},ch(QUI,'q'),ch(EMO,'e')),el('button',{textContent:'▶ Voix du téléphone',onclick:()=>{arreter();let n=marche;parler(l,regl(),n)}}),el('button',{textContent:'▶ Gemini',onclick:()=>gemini(l)}))}))}
+ return el('div',{className:'l',id:'l'+i},el('small',{},Math.floor(l.t/60)+':'+String(Math.floor(l.t%60)).padStart(2,'0')+'  ',el('bdi',{textContent:l.o})),t,el('div',{className:'duo'},ch(QUI,'q'),ch(EMO,'e')),el('button',{textContent:'▶ Voix du téléphone',onclick:()=>{arreter();let n=marche;parler(l,regl(),n)}}),el('button',{textContent:'▶ Gemini',onclick:()=>gemini(l)}))}))}
 
 // ---------- Voix ----------
-const tag=v=>v.lang.replace('_','-');
+// Le moteur Samsung donne parfois des codes à 3 lettres (ara, fra)
+const L3={fra:'fr',fre:'fr',ara:'ar',eng:'en',spa:'es',tur:'tr',deu:'de',ger:'de',ita:'it',por:'pt'},P3={FRA:'FR',CAN:'CA',BEL:'BE',CHE:'CH',USA:'US',GBR:'GB',ESP:'ES',MEX:'MX',TUR:'TR',DEU:'DE',ITA:'IT',PRT:'PT',BRA:'BR',SAU:'SA',EGY:'EG',ARE:'AE',MAR:'MA',XXX:''};
+const tag=v=>{let[l,p='']=v.lang.replace(/_/g,'-').split('-');l=l.toLowerCase();p=p.replace('#','').toUpperCase();p=P3[p]??p;return(L3[l]||l)+(p?'-'+p:'')};
 const nomA=c=>{let[l,p]=c.split('-');if(/^(xa|001)$/i.test(p))return LANG[l]+' (standard)';try{return p?.length==2?LANG[l]+' ('+new Intl.DisplayNames('fr',{type:'region'}).of(p.toUpperCase())+')':LANG[l]+' '+(p||'')}catch{return c}};
-function accents(){voix=(window.speechSynthesis?.getVoices()||[]).filter(v=>tag(v).split('-')[0]==$('vers').value);let o={};voix.forEach((v,i)=>o[i]=nomA(tag(v))+' · '+v.name);opt($('acc'),o);
- $('nacc').textContent=voix.length?voix.length+' voix trouvées. Un accent pas installé peut sonner comme un autre.':'Aucune voix pour cette langue. Installe-la dans Paramètres > Synthèse vocale, puis recharge.'}
-if(window.speechSynthesis)speechSynthesis.onvoiceschanged=accents;
+function accents(){let avant=voix[+$('acc').value]?.name,toutes=window.speechSynthesis?.getVoices()||[];voix=toutes.filter(v=>tag(v).split('-')[0]==$('vers').value);let o={};voix.forEach((v,i)=>o[i]=nomA(tag(v))+' · '+v.name);opt($('acc'),o);let k=voix.findIndex(v=>v.name==avant);if(k>=0)$('acc').value=k;
+ $('nacc').textContent=voix.length?voix.length+' voix trouvées. Un accent pas installé peut sonner comme un autre.':toutes.length?'Pas de voix '+LANG[$('vers').value]+'. Ton téléphone a seulement : '+[...new Set(toutes.map(v=>v.lang))].slice(0,40).join(', ')+'.':'Le navigateur ne donne aucune voix. Ouvre la page dans Chrome.'}
+if(window.speechSynthesis){speechSynthesis.onvoiceschanged=accents;for(let t of[500,1500,4000])setTimeout(()=>{if(!voix.length)accents()},t)}
 const regl=()=>({...Object.fromEntries(CUR.map(([k])=>[k,+$(k).value])),v:+$('acc').value||0});
 const bor=(x,a,b)=>Math.min(b,Math.max(a,x));
 function parler(l,r,n,place){return new Promise(fin=>{if(n!=marche||!l.tr)return fin();
  if(l.g&&$('ug').checked&&place!=null){let a=new Audio(l.g);son2=a;a.onended=a.onerror=a.onpause=fin;a.playbackRate=1;return a.play().catch(fin)}
- if(!window.speechSynthesis||!voix.length){dire('Aucune voix pour cette langue sur cet appareil.');return fin()}
- let u=new SpeechSynthesisUtterance(l.tr),e=EMO[l.e],f=r.emo/100,d=x=>1+(x-1)*f;u.voice=voix[r.v]||voix[0];u.lang=tag(u.voice);
+ if(!window.speechSynthesis){dire('Ce navigateur ne sait pas parler. Ouvre la page dans Chrome.');return fin()}if(!voix.length)accents();
+ let u=new SpeechSynthesisUtterance(l.tr),e=EMO[l.e],f=r.emo/100,d=x=>1+(x-1)*f;w=voix[r.v]||voix[0];if(w){u.voice=w;u.lang=w.lang.replace('_','-')}else u.lang=$('vers').value;
  let vit=r.vit/100*d(e[0]);if(place>0)vit=Math.max(vit,Math.min(2,l.tr.length/14/place));
  u.rate=bor(vit,.5,2.2);u.pitch=bor(r.hau/100*QUI[l.q][0]*d(e[1]),.1,2);u.volume=bor(d(e[2]),.2,1);
- let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=u.onerror=()=>{clearTimeout(h);fin()};speechSynthesis.speak(u)})}
+ let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=()=>{clearTimeout(h);fin()};u.onerror=x=>{clearTimeout(h);if(n==marche&&!/cancel|interrupt/.test(x?.error||'')){arreter();dire('La voix '+LANG[$('vers').value]+' ne répond pas ('+(x?.error||'erreur')+'). Regarde l\'étape 3.')}fin()};speechSynthesis.speak(u)})}
 let son2=null;
 function arreter(){marche++;window.speechSynthesis?.cancel();son2?.pause();son2=null;if(reco){let r=reco;reco=null;r.onend=r.onresult=null;try{r.stop()}catch{}}try{enCours?.stop()}catch{}enCours=null;document.querySelector('.ici')?.classList.remove('ici')}
 async function scene(r,nom){if(!L.some(l=>l.tr)){dire("Il faut d'abord un texte traduit.");return false}let m=media();if(!m){dire("Choisis d'abord un extrait.");return false}
