@@ -1,8 +1,7 @@
 name: Construire l'APK
 
+# HTML d'abord : l'APK se lance à la main, à la phase finale
 on:
-  push:
-    branches: [main, "essai-*"]
   workflow_dispatch:
 
 permissions:

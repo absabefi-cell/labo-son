@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labo Son</title>
+<style>
+:root{--f:#f5f7f5;--c:#fff;--t:#17201b;--g:#5a675f;--v:#1b7f4b;--b:#cfd8d2;--j:#fff3c4}
+@media(prefers-color-scheme:dark){:root{--f:#111713;--c:#1b231e;--t:#eef3ef;--g:#a5b3aa;--v:#4cc38a;--b:#36433b;--j:#4a4216}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:17px/1.45 system-ui;padding:16px 16px 110px}
+main{max-width:720px;margin:auto}h1{color:var(--v);margin:4px 0}h2{font-size:1.15em;margin:0 0 8px}
+section{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;margin:14px 0}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid var(--b);border-radius:9px;padding:11px;background:var(--f);max-width:100%}
+button{cursor:pointer;min-height:46px;margin:4px 4px 4px 0}button.p{background:var(--v);color:#fff;border-color:var(--v);font-weight:600}
+@media(prefers-color-scheme:dark){button.p{color:#08130d}}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid #60baff;outline-offset:2px}
+label{display:block;margin:10px 0 2px}label select,label input:not([type=range]):not([type=checkbox]),textarea{width:100%;display:block;margin-top:4px}
+input[type=range]{width:100%;padding:0}small,.g{color:var(--g)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.l{border-top:1px solid var(--b);padding:12px 0}.l.ici{background:var(--j)}.l textarea{min-height:56px}
+#cadre{aspect-ratio:16/9;background:#000;border-radius:9px;overflow:hidden;margin-top:10px}#cadre iframe{width:100%;height:100%;border:0}
+audio{width:100%;margin-top:10px}[hidden]{display:none!important}
+#bas{position:fixed;left:0;right:0;bottom:0;background:var(--c);border-top:1px solid var(--b);padding:8px 16px;display:flex;gap:8px;align-items:center}
+#etat{flex:1;font-size:.9em;max-height:4.4em;overflow:auto}
+</style></head><body><main>
+<h1>Labo Son</h1><p class="g">Choisis un extrait, essaie plusieurs doublages, note le meilleur. Ouvre cette page dans Chrome.</p>
+
+<section><h2>1. L'extrait</h2>
+<label>Source<select id="src"><option value="ex">Scène d'exemple (pour commencer tout de suite)</option><option value="yt">Vidéo YouTube</option><option value="au">Son : micro ou fichier</option></select></label>
+<div id="zyt" hidden><label>Lien YouTube<input id="lien" type="url" placeholder="https://youtu.be/..."></label><button id="ouvrir">Ouvrir la vidéo</button><div id="cadre" hidden><div id="lecteur"></div></div></div>
+<div id="zau" hidden><p><small>Une page web ne peut pas prendre le son de YouTube directement. Fais jouer la vidéo sur un autre appareil et enregistre avec le micro, ou choisis un fichier audio.</small></p>
+<button id="enr">● Enregistrer au micro</button><label>Fichier audio<input id="fich" type="file" accept="audio/*,video/*"></label><audio id="son" controls hidden></audio></div>
+<div id="zr" hidden class="duo"><label>Début (secondes)<input id="deb" type="number" min="0" value="0"></label><label>Durée<select id="dur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></label></div>
+</section>
+
+<section><h2>2. Le texte</h2>
+<div class="duo"><label>Langue originale<select id="de"></select></label><label>Doublage en<select id="vers"></select></label></div>
+<div id="ztx" hidden><button id="ecoute">Écouter et écrire (micro)</button><p><small>L'extrait joue fort et Chrome écrit ce que le micro entend. Sinon, colle la transcription YouTube ou un fichier SRT :</small></p>
+<textarea id="colle" rows="4" placeholder="0:03&#10;Hello my friend&#10;0:06&#10;How are you?"></textarea><button id="lire">Utiliser ce texte</button></div>
+<button id="trad" class="p">Traduire</button><small> Service gratuit MyMemory : le texte lui est envoyé, avec une limite par jour.</small>
+<div id="lignes"></div></section>
+
+<section><h2>3. La voix</h2>
+<label>Accent<select id="acc"></select></label><small id="nacc"></small>
+<div id="curs"></div></section>
+
+<section><h2>4. Comparer</h2><div id="styles"></div>
+<button id="tous">Comparer tous les accents</button></section>
+
+<section><h2>5. Mes notes</h2><div id="notes"></div><button id="part">Partager mes notes</button></section>
+
+<section><h2>6. Vraie émotion (Gemini, facultatif)</h2>
+<label>Clé Gemini<input id="cle" type="password" autocomplete="off"></label><small>La clé n'est pas enregistrée : elle s'efface quand tu fermes la page. La phrase est envoyée à Google, et des frais peuvent s'appliquer selon ton compte. Ensuite, touche « Gemini » sous une phrase.</small>
+<label><input type="checkbox" id="ug" checked> Utiliser les voix Gemini déjà créées quand la scène joue</label></section>
+</main>
+<div id="bas"><div id="etat" role="status">Prêt.</div><button id="jouer" class="p">▶ Jouer</button><button id="stop">■ Stop</button></div>
+<script>
+const $=i=>document.getElementById(i),dire=t=>$('etat').textContent=t,dodo=ms=>new Promise(r=>setTimeout(r,ms));
+const LANG={fr:'Français',ar:'Arabe',en:'Anglais',es:'Espagnol',tr:'Turc',de:'Allemand',it:'Italien',pt:'Portugais'};
+const RECO={fr:'fr-FR',ar:'ar-MA',en:'en-US',es:'es-ES',tr:'tr-TR',de:'de-DE',it:'it-IT',pt:'pt-BR'};
+// Émotion : vitesse, hauteur, volume, consigne pour Gemini
+const EMO={Neutre:[1,1,.9,''],Joie:[1.15,1.2,1,'joyful, laughing, full of energy'],'Colère':[1.2,.88,1,'angry, loud and tense'],Tristesse:[.8,.86,.7,'sad, voice breaking, close to tears'],Peur:[1.25,1.25,.75,'frightened, breathless'],Humour:[1.05,1.12,1,'playful, teasing, comic timing']};
+const QUI={Homme:[.8,'Puck'],Femme:[1.15,'Kore'],'Garçon':[1.4,'Puck'],Fille:[1.55,'Leda']};
+const EX=[[0,'Femme','Joie',{en:'You came back! I am so happy!',fr:'Tu es revenu ! Je suis tellement heureuse !',ar:'لقد عدت! أنا سعيدة جدا!'}],
+[4,'Homme','Humour',{en:'Of course. I forgot my keys.',fr:"Bien sûr. J'avais oublié mes clés.",ar:'طبعا. لقد نسيت مفاتيحي.'}],
+[8,'Femme','Colère',{en:'Your keys? Get out of my house!',fr:'Tes clés ? Sors de chez moi !',ar:'مفاتيحك؟ اخرج من بيتي!'}],
+[12,'Homme','Peur',{en:'Wait. Did you hear that noise?',fr:'Attends. Tu as entendu ce bruit ?',ar:'انتظري. هل سمعت ذلك الصوت؟'}],
+[16,'Garçon','Tristesse',{en:'It was me. I broke the window.',fr:"C'était moi. J'ai cassé la fenêtre.",ar:'كنت أنا. لقد كسرت النافذة.'}],
+[20,'Femme','Joie',{en:'Come here, my love. It is nothing!',fr:"Viens ici, mon amour. Ce n'est rien !",ar:'تعال هنا يا حبيبي. لا بأس!'}]];
+const STY={Neutre:{vit:110,hau:100,emo:0},'Émotion forte':{vit:110,hau:100,emo:130},'Joyeux et vif':{vit:125,hau:112,emo:100},'Grave et calme':{vit:95,hau:85,emo:60}};
+const CUR=[['vit','Vitesse',60,200,110],['hau','Hauteur',60,160,100],['emo','Force des émotions',0,150,80],['fond','Son original pendant la voix',0,100,15]];
+let L=[],yt=null,ytPret=false,voix=[],marche=0,enCours=null,url=null,reco=null,mr=null,notes=[];
+try{notes=JSON.parse(localStorage.getItem('labo-notes')||'[]')}catch{}
+const opt=(s,o,v)=>{s.replaceChildren(...Object.entries(o).map(([k,t])=>new Option(t,k)));if(v)s.value=v};
+const el=(t,p={},...k)=>{let e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+opt($('de'),LANG,'en');opt($('vers'),LANG,'ar');
+for(const[k,n,a,b,d]of CUR){let s=el('span',{textContent:d+' %'}),r=el('input',{type:'range',id:k,min:a,max:b,value:d});r.oninput=()=>s.textContent=r.value+' %';$('curs').append(el('label',{},n+' : ',s,r))}
+for(const n in STY)$('styles').append(el('button',{textContent:'▶ '+n,onclick:()=>essai(n,STY[n])}));
+
+// ---------- Source ----------
+$('src').onchange=()=>{arreter();let s=$('src').value;$('zyt').hidden=s!='yt';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex';L=[];if(s=='ex')exemple();else lignes()};
+function exemple(){let d=$('de').value,v=$('vers').value;L=EX.map(([t,q,e,x])=>({t,q,e,o:x[d]||x.en,tr:x[v]||''}));lignes();if(L.some(l=>!l.tr))dire('Touche « Traduire » pour cette langue.')}
+$('de').onchange=$('vers').onchange=()=>{arreter();if($('src').value=='ex')exemple();else{L.forEach(l=>{l.tr='';l.g=null});lignes()}accents()};
+const idYt=s=>(s.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+const api=()=>window.YT?.Player?Promise.resolve():new Promise((ok,non)=>{window.onYouTubeIframeAPIReady=ok;let s=el('script',{src:'https://www.youtube.com/iframe_api'});s.onerror=non;document.head.append(s);setTimeout(non,15000)});
+$('ouvrir').onclick=async()=>{let id=idYt($('lien').value);if(!id)return dire('Colle un lien YouTube valide.');arreter();dire('Chargement de la vidéo...');
+ try{await api();$('cadre').hidden=false;if(yt)yt.destroy();ytPret=false;if(!$('lecteur'))$('cadre').replaceChildren(el('div',{id:'lecteur'}));
+ yt=new YT.Player('lecteur',{videoId:id,playerVars:{playsinline:1},events:{onReady:()=>{ytPret=true;dire('Vidéo prête. Passe au texte.')},onError:e=>dire('Cette vidéo refuse la lecture intégrée (code '+e.data+'). Essaie une autre.')}})}catch{dire('YouTube ne répond pas.')}};
+const poser=b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('son').src=url;$('son').hidden=false;$('deb').value=0};
+$('fich').onchange=()=>{let f=$('fich').files[0];if(f){arreter();poser(f);dire('Fichier prêt. Passe au texte.')}};
+$('enr').onclick=async()=>{if(mr)return mr.stop();arreter();try{let s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),m=[],fin=+$('dur').value,d=Date.now();
+ mr=new MediaRecorder(s);mr.ondataavailable=e=>m.push(e.data);let h=setInterval(()=>{let r=fin-Math.floor((Date.now()-d)/1000);dire('Enregistrement : encore '+Math.max(0,r)+' s');if(r<=0)mr?.stop()},500);
+ mr.onstop=()=>{clearInterval(h);s.getTracks().forEach(t=>t.stop());poser(new Blob(m,{type:mr.mimeType}));mr=null;$('enr').textContent='● Enregistrer au micro';dire('Extrait enregistré. Passe au texte.')};mr.start();$('enr').textContent="■ Arrêter l'enregistrement"}catch(e){mr=null;dire('Micro refusé ou absent.')}};
+// Une seule interface pour la vidéo, le son et l'exemple
+function media(){let s=$('src').value,deb=+$('deb').value||0;
+ if(s=='yt'){if(!ytPret)return null;return{play:()=>{yt.setVolume(100);yt.seekTo(deb,true);yt.playVideo()},stop:()=>yt.pauseVideo(),vol:v=>yt.setVolume(v),t:()=>yt.getCurrentTime()-deb,fini:()=>yt.getPlayerState()==0}}
+ if(s=='au'){let a=$('son');if(!a.src)return null;return{play:()=>{a.volume=1;a.currentTime=deb;return a.play()},stop:()=>a.pause(),vol:v=>a.volume=v/100,t:()=>a.currentTime-deb,fini:()=>a.ended}}
+ let d=0;return{play:()=>{d=performance.now()},stop(){},vol(){},t:()=>(performance.now()-d)/1000,fini:()=>false}}
+
+// ---------- Texte ----------
+const sec=s=>s.replace(',','.').split(':').reduce((a,b)=>a*60+ +b,0);
+function lireTexte(x){let r=[],c=null;for(let l of x.split(/\r?\n/)){l=l.trim();if(!l||/^\d+$/.test(l)||l=='WEBVTT')continue;
+ let m=l.match(/^((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?)(?:\s*-->.*)?\s*(.*)$/);if(m){c={t:sec(m[1]),o:m[2]};r.push(c)}else{if(!c){c={t:0,o:''};r.push(c)}c.o=(c.o+' '+l).trim()}}
+ return r.map(l=>({...l,o:l.o.replace(/<[^>]*>|\[[^\]]*\]/g,'').trim()})).filter(l=>l.o)}
+$('lire').onclick=()=>{let d=+$('deb').value||0,f=d+ +$('dur').value,a=lireTexte($('colle').value),r=a.filter(l=>l.t>=d&&l.t<f);if(!r.length)return dire(a.length?'Aucune phrase dans cette partie de la vidéo.':'Colle du texte avec les minutes.');L=r.map(l=>({t:l.t-d,o:l.o,tr:'',q:'Homme',e:'Neutre'}));lignes();dire(L.length+' phrases. Touche « Traduire ».')};
+$('ecoute').onclick=async()=>{let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(reco){arreter();return}if(!R)return dire('Ouvre la page dans Chrome : ce navigateur ne sait pas écouter.');let m=media();if(!m)return dire("Choisis d'abord un extrait.");
+ arreter();let n=++marche,fin=+$('dur').value,t0=null;L=[];lignes();reco=new R();reco.lang=RECO[$('de').value];reco.continuous=true;reco.interimResults=true;
+ reco.onresult=e=>{if(t0==null)t0=Math.max(0,m.t()-1);let r=e.results[e.results.length-1];if(r.isFinal){let o=r[0].transcript.trim();if(o&&L.at(-1)?.o!=o){L.push({t:t0,o,tr:'',q:'Homme',e:'Neutre'});lignes()}t0=null}};
+ reco.onerror=e=>{if(e.error=='not-allowed'||e.error=='network'||e.error=='audio-capture'){arreter();dire('Écoute impossible ('+e.error+').')}};
+ reco.onend=()=>{if(n==marche)setTimeout(()=>{try{if(n==marche)reco.start()}catch{}},150)};
+ enCours=m;try{reco.start();await m.play()}catch{arreter();return dire('Lecture refusée par le navigateur.')}
+ while(n==marche){if(m.t()>=fin||m.fini()){arreter();break}dire("J'écoute : "+Math.max(0,Math.floor(m.t()))+' s, '+L.length+' phrases');await dodo(400)}
+ if(!reco)dire(L.length?L.length+' phrases. Touche « Traduire ».':"Rien compris. Monte le son, ou colle la transcription.")};
+$('trad').onclick=async()=>{let d=$('de').value,v=$('vers').value;if(!L.length)return dire("Il n'y a pas encore de texte.");arreter();$('trad').disabled=true;let l=L;
+ try{for(let i=0;i<l.length;i++){dire('Traduction '+(i+1)+' sur '+l.length);if(l!=L||v!=$('vers').value)return;if(d==v){l[i].tr=l[i].o;continue}
+  let j=await(await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(l[i].o.slice(0,480))+'&langpair='+d+'|'+v)).json();if(+j.responseStatus!=200)throw Error(+j.responseStatus==429?'limite du jour atteinte':j.responseDetails);l[i].tr=el('textarea',{innerHTML:j.responseData.translatedText}).value;l[i].g=null}
+  dire('Traduction prête. Choisis les émotions, puis Jouer.')}catch(e){dire('Traduction arrêtée : '+e.message+'. Tu peux écrire le texte à la main.')}finally{$('trad').disabled=false;lignes()}};
+function lignes(){$('lignes').replaceChildren(...L.map((l,i)=>{let ch=(o,k)=>{let s=el('select');s.ariaLabel=k=='q'?'Personnage':'Émotion';opt(s,Object.fromEntries(Object.keys(o).map(x=>[x,x])),l[k]);s.onchange=()=>{l[k]=s.value;l.g=null;};return s};
+ let t=el('textarea',{value:l.tr,dir:'auto',placeholder:'Traduction',ariaLabel:'Traduction de la phrase '+(i+1)});t.oninput=()=>{l.tr=t.value;l.g=null};
+ return el('div',{className:'l',id:'l'+i},el('small',{textContent:Math.floor(l.t/60)+':'+String(Math.floor(l.t%60)).padStart(2,'0')+'  '+l.o}),t,el('div',{className:'duo'},ch(QUI,'q'),ch(EMO,'e')),el('button',{textContent:'▶ Voix du téléphone',onclick:()=>{arreter();let n=marche;parler(l,regl(),n)}}),el('button',{textContent:'▶ Gemini',onclick:()=>gemini(l)}))}))}
+
+// ---------- Voix ----------
+const tag=v=>v.lang.replace('_','-');
+const nomA=c=>{let[l,p]=c.split('-');if(/^(xa|001)$/i.test(p))return LANG[l]+' (standard)';try{return p?.length==2?LANG[l]+' ('+new Intl.DisplayNames('fr',{type:'region'}).of(p.toUpperCase())+')':LANG[l]+' '+(p||'')}catch{return c}};
+function accents(){voix=(window.speechSynthesis?.getVoices()||[]).filter(v=>tag(v).split('-')[0]==$('vers').value);let o={};voix.forEach((v,i)=>o[i]=nomA(tag(v))+' · '+v.name);opt($('acc'),o);
+ $('nacc').textContent=voix.length?voix.length+' voix trouvées. Un accent pas installé peut sonner comme un autre.':'Aucune voix pour cette langue. Installe-la dans Paramètres > Synthèse vocale, puis recharge.'}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=accents;
+const regl=()=>({...Object.fromEntries(CUR.map(([k])=>[k,+$(k).value])),v:+$('acc').value||0});
+const bor=(x,a,b)=>Math.min(b,Math.max(a,x));
+function parler(l,r,n,place){return new Promise(fin=>{if(n!=marche||!l.tr)return fin();
+ if(l.g&&$('ug').checked&&place!=null){let a=new Audio(l.g);son2=a;a.onended=a.onerror=a.onpause=fin;a.playbackRate=1;return a.play().catch(fin)}
+ if(!window.speechSynthesis||!voix.length){dire('Aucune voix pour cette langue sur cet appareil.');return fin()}
+ let u=new SpeechSynthesisUtterance(l.tr),e=EMO[l.e],f=r.emo/100,d=x=>1+(x-1)*f;u.voice=voix[r.v]||voix[0];u.lang=tag(u.voice);
+ let vit=r.vit/100*d(e[0]);if(place>0)vit=Math.max(vit,Math.min(2,l.tr.length/14/place));
+ u.rate=bor(vit,.5,2.2);u.pitch=bor(r.hau/100*QUI[l.q][0]*d(e[1]),.1,2);u.volume=bor(d(e[2]),.2,1);
+ let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=u.onerror=()=>{clearTimeout(h);fin()};speechSynthesis.speak(u)})}
+let son2=null;
+function arreter(){marche++;window.speechSynthesis?.cancel();son2?.pause();son2=null;if(reco){let r=reco;reco=null;r.onend=r.onresult=null;try{r.stop()}catch{}}try{enCours?.stop()}catch{}enCours=null;document.querySelector('.ici')?.classList.remove('ici')}
+async function scene(r,nom){if(!L.some(l=>l.tr)){dire("Il faut d'abord un texte traduit.");return false}let m=media();if(!m){dire("Choisis d'abord un extrait.");return false}
+ arreter();let n=marche;enCours=m;dire('▶ '+nom);try{await m.play()}catch{dire('Lecture refusée par le navigateur.');return false}
+ for(let i=0;i<L.length&&n==marche;i++){let l=L[i];while(n==marche&&m.t()<l.t&&!m.fini())await dodo(50);if(n!=marche||m.fini())break;
+  // Trop en retard sur la vidéo : on saute la phrase
+  if($('src').value!='ex'&&m.t()-l.t>4)continue;
+  document.querySelector('.ici')?.classList.remove('ici');$('l'+i)?.classList.add('ici');m.vol(r.fond);await parler(l,r,n,$('src').value=='ex'?0:(L[i+1]?.t??l.t+6)-l.t);if(n==marche)m.vol(100)}
+ if(n!=marche)return false;arreter();dire('Terminé : '+nom);return true}
+async function essai(nom,x={}){let r={...regl(),...x},a=voix[r.v],complet=nom+(a?' · '+nomA(tag(a)):'');if(await scene(r,complet)){noter(complet,r,a);return true}return false}
+$('jouer').onclick=()=>essai('Mes réglages');$('stop').onclick=()=>{if(mr)mr.stop();arreter();dire('Arrêté.')};
+$('tous').onclick=async()=>{let vu=new Set(),l=voix.map((v,i)=>[tag(v),i]).filter(([t])=>!vu.has(t)&&vu.add(t));if(!l.length)return dire('Aucune voix pour cette langue.');for(let[,i]of l)if(!await essai('Accent',{v:i}))return};
+
+// ---------- Notes ----------
+function noter(nom,r,a){let k=nom+[r.vit,r.hau,r.emo,r.fond,a?.name].join();if(!notes.some(n=>n.k==k))notes.push({k,nom,r,voix:a?.name||'',note:0});garder();afficher()}
+const garder=()=>{try{localStorage.setItem('labo-notes',JSON.stringify(notes))}catch{}};
+function afficher(){notes.sort((a,b)=>b.note-a.note);$('notes').replaceChildren(...(notes.length?notes.map(n=>{let s=el('strong',{textContent:n.note+'/10'}),r=el('input',{type:'range',min:0,max:10,value:n.note,ariaLabel:'Note de '+n.nom});r.oninput=()=>{n.note=+r.value;s.textContent=n.note+'/10';garder()};r.onchange=afficher;
+ return el('div',{className:'l'},s,' '+n.nom,el('br'),el('small',{textContent:`vitesse ${n.r.vit}, hauteur ${n.r.hau}, émotions ${n.r.emo}, original ${n.r.fond}`}),r,el('button',{textContent:'Effacer',onclick:()=>{notes=notes.filter(x=>x!=n);garder();afficher()}}))}):[el('p',{className:'g',textContent:'Joue un essai jusqu\'au bout : il apparaît ici.'})]))}
+$('part').onclick=async()=>{let t=notes.map(n=>`${n.note}/10 ${n.nom} (vitesse ${n.r.vit}, hauteur ${n.r.hau}, émotions ${n.r.emo}, original ${n.r.fond}, voix ${n.voix})`).join('\n')||'Aucune note';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);dire('Notes copiées.')}}catch{}};
+
+// ---------- Gemini ----------
+async function gemini(l){let c=$('cle').value.trim();if(!c)return dire('Colle ta clé Gemini (étape 6).');if(!l.tr)return dire('Cette phrase n\'est pas traduite.');arreter();
+ try{if(!l.g){dire('Gemini prépare la voix...');let p={text:l.tr};if(EMO[l.e][3])p.speech_metadata={style:EMO[l.e][3]};
+  let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c},body:JSON.stringify({contents:[{role:'user',parts:[p]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:QUI[l.q][1]}}}})}),j=await r.json();
+  if(!r.ok)throw Error(r.status==429?'limite atteinte':j.error?.message||r.status);let b=j.candidates[0].content.parts[0].inlineData.data;l.g=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),x=>x.charCodeAt(0))],{type:'audio/wav'}))}
+  son2=new Audio(l.g);await son2.play();dire('Voix Gemini : '+l.e)}catch(e){dire('Gemini : '+String(e.message).slice(0,180))}}
+exemple();accents();afficher();
+</script></body></html>
