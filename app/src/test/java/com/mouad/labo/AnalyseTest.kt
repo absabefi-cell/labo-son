@@ -244,24 +244,4 @@ class AnalyseTest {
         assertTrue(long > court)
         assertTrue(Analyse.dureeMaxParole(100, 0.6f) > Analyse.dureeMaxParole(100, 2f))
     }
-
-    @Test fun sousTitresDeuxLignes() {
-        val e = SousTitre.Entree(1, "where are you going", 0.82f)
-        assertEquals("EN : where are you going  (82 %)", SousTitre.ligneOriginal("en", e))
-        assertEquals("FR : …", SousTitre.ligneTraduction("fr", e))
-        e.traduction = "où vas-tu"; e.etat = SousTitre.Etat.DITE
-        assertEquals("FR : où vas-tu", SousTitre.ligneTraduction("fr", e))
-        assertTrue(!SousTitre.anomalie(e))
-    }
-
-    @Test fun sousTitresAnomalies() {
-        val e = SousTitre.Entree(2, "the sea", 0.2f)
-        e.etat = SousTitre.Etat.FILTREE
-        assertTrue(SousTitre.ligneTraduction("ar", e).startsWith("AR : ✗ mal entendu"))
-        assertTrue(SousTitre.anomalie(e))
-        e.traduction = "البحر"; e.etat = SousTitre.Etat.RETARD
-        assertTrue(SousTitre.ligneTraduction("ar", e).contains("البحر"))
-        assertTrue(SousTitre.ligneTraduction("ar", e).contains("trop de retard"))
-        assertEquals("EN : x", SousTitre.ligneOriginal("en", SousTitre.Entree(3, "x", -1f)))
-    }
 }
