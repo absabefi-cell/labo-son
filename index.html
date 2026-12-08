@@ -70,7 +70,7 @@ const $=i=>document.getElementById(i),dire=t=>$('etat').textContent=t,dodo=ms=>n
 const LANG={fr:'Français',ar:'Arabe',en:'Anglais',es:'Espagnol',tr:'Turc',de:'Allemand',it:'Italien',pt:'Portugais'};
 const RECO={fr:'fr-FR',ar:'ar-MA',en:'en-US',es:'es-ES',tr:'tr-TR',de:'de-DE',it:'it-IT',pt:'pt-BR'};
 // Émotion : vitesse, hauteur, volume, consigne pour Gemini
-const EMO={Neutre:[1,1,.9,''],Joie:[1.15,1.2,1,'joyful, laughing, full of energy'],'Colère':[1.2,.88,1,'angry, loud and tense'],Tristesse:[.8,.86,.7,'sad, voice breaking, close to tears'],Peur:[1.25,1.25,.75,'frightened, breathless'],Humour:[1.05,1.12,1,'playful, teasing, comic timing']};
+const EMO={Neutre:[1,1,.9,''],Joie:[1.2,1.2,1,'joyful, laughing, full of energy'],'Colère':[1.05,.85,1,'angry, loud and tense'],Tristesse:[.68,.86,.65,'sad, voice breaking, close to tears'],Peur:[1.45,1.25,.75,'frightened, breathless'],Humour:[.92,1.12,.95,'playful, teasing, comic timing']};
 const QUI={Homme:[.8,'Puck'],Femme:[1.15,'Kore'],'Garçon':[1.4,'Puck'],Fille:[1.55,'Leda']};
 const EX=[[0,'Femme','Joie',{en:'You came back! I am so happy!',fr:'Tu es revenu ! Je suis tellement heureuse !',ar:'لقد عدت! أنا سعيدة جدا!'}],
 [4,'Homme','Humour',{en:'Of course. I forgot my keys.',fr:"Bien sûr. J'avais oublié mes clés.",ar:'طبعا. لقد نسيت مفاتيحي.'}],
@@ -79,7 +79,7 @@ const EX=[[0,'Femme','Joie',{en:'You came back! I am so happy!',fr:'Tu es revenu
 [16,'Garçon','Tristesse',{en:'It was me. I broke the window.',fr:"C'était moi. J'ai cassé la fenêtre.",ar:'كنت أنا. لقد كسرت النافذة.'}],
 [20,'Femme','Joie',{en:'Come here, my love. It is nothing!',fr:"Viens ici, mon amour. Ce n'est rien !",ar:'تعال هنا يا حبيبي. لا بأس!'}]];
 const STY={Neutre:{vit:110,hau:100,emo:0},'Émotion forte':{vit:110,hau:100,emo:130},'Joyeux et vif':{vit:125,hau:112,emo:100},'Grave et calme':{vit:95,hau:85,emo:60}};
-const CUR=[['ph','Hauteur homme (plus bas = plus grave)',20,120,55],['pf','Hauteur femme',80,180,125],['vit','Vitesse',60,200,110],['hau','Hauteur',60,160,100],['emo','Force des émotions',0,150,80],['fond','Son original pendant la voix',0,100,15]];
+const CUR=[['ph','Hauteur homme (plus bas = plus grave)',20,120,48],['pf','Hauteur femme',80,180,125],['vit','Vitesse',60,200,110],['hau','Hauteur',60,160,100],['emo','Force des émotions',0,150,80],['fond','Son original pendant la voix',0,100,15]];
 let L=[],yt=null,ytPret=false,voix=[],marche=0,enCours=null,url=null,reco=null,mr=null,notes=[];
 try{notes=JSON.parse(localStorage.getItem('labo-notes')||'[]')}catch{}
 const opt=(s,o,v)=>{s.replaceChildren(...Object.entries(o).map(([k,t])=>new Option(t,k)));if(v)s.value=v};
@@ -87,6 +87,7 @@ const el=(t,p={},...k)=>{let e=Object.assign(document.createElement(t),p);e.appe
 opt($('de'),LANG,'en');opt($('vers'),LANG,'ar');
 for(const[k,n,a,b,d]of CUR){let s=el('span',{textContent:d+' %'}),r=el('input',{type:'range',id:k,min:a,max:b,value:d});r.oninput=()=>s.textContent=r.value+' %';$('curs').append(el('label',{},n+' : ',s,r))}
 for(const n in STY)$('styles').append(el('button',{textContent:'▶ '+n,onclick:()=>essai(n,STY[n])}));
+$('styles').append(el('button',{textContent:'▶ Homme puis femme, dans chaque émotion',onclick:()=>paires()}));
 
 // ---------- Source ----------
 $('src').onchange=()=>{arreter();MV.arreter();if(mr)mr.stop();let s=$('src').value;$('zmv').hidden=s!='mv';$('dbl').hidden=s=='mv';$('zyt').hidden=s!='yt';$('zau').hidden=s!='au';$('zr').hidden=$('ztx').hidden=s=='ex'||s=='mv';if(s=='mv')return dire('Touche Enregistrer.');L=[];if(s=='ex')exemple();else lignes()};
@@ -145,7 +146,9 @@ function parler(l,r,n,place){return new Promise(fin=>{if(n!=marche||!l.tr)return
  if(!window.speechSynthesis){dire('Ce navigateur ne sait pas parler. Ouvre la page dans Chrome.');return fin()}if(!voix.length)accents();
  let u=new SpeechSynthesisUtterance(l.tr),e=EMO[l.e],f=r.emo/100,d=x=>1+(x-1)*f;w=l.q=='Homme'&&r.vh!==''&&voix[r.vh]||voix[r.v]||voix[0];if(w){u.voice=w;u.lang=w.lang.replace('_','-')}else u.lang=$('vers').value;
  let vit=r.vit/100*d(e[0]);if(place>0)vit=Math.max(vit,Math.min(2,l.tr.length/14/place));
- u.rate=bor(vit,.5,2.2);u.pitch=bor(r.hau/100*({Homme:r.ph,Femme:r.pf,'Garçon':r.pf*1.2,Fille:r.pf*1.35}[l.q]/100)*d(e[1]),.1,2);u.volume=bor(d(e[2]),.2,1);
+ u.rate=bor(vit,.5,2.2);// Chaque personnage garde sa fréquence : l'émotion joue sur la vitesse et le volume, à peine sur la hauteur
+ let ho=l.q=='Homme',gen=ho?Math.min(1,r.hau/100):Math.max(.95,r.hau/100);
+ u.pitch=bor(gen*({Homme:r.ph,Femme:r.pf,'Garçon':r.pf*1.2,Fille:r.pf*1.35}[l.q]/100)*(1+(d(e[1])-1)*(ho?.35:.6)),.1,2);u.volume=bor(d(e[2]),.2,1);
  let h=setTimeout(fin,l.tr.length*200+5000);window._u=u;u.onend=()=>{clearTimeout(h);fin()};u.onerror=x=>{clearTimeout(h);if(n==marche&&!/cancel|interrupt/.test(x?.error||'')){arreter();dire('La voix '+LANG[$('vers').value]+' ne répond pas ('+(x?.error||'erreur')+'). Regarde l\'étape 4.')}fin()};speechSynthesis.speak(u)})}
 let son2=null;
 function arreter(){marche++;window.speechSynthesis?.cancel();son2?.pause();son2=null;if(reco){let r=reco;reco=null;r.onend=r.onresult=null;try{r.stop()}catch{}}try{enCours?.stop()}catch{}enCours=null;document.querySelector('.ici')?.classList.remove('ici')}
@@ -163,6 +166,8 @@ $('tous').onclick=async()=>{let vu=new Set(),l=voix.map((v,i)=>[tag(v),i]).filte
 
 const ESSAI={fr:["Bonjour, je suis l'homme.",'Et moi, je suis la femme.'],ar:['مرحبا، أنا الرجل.','وأنا المرأة.'],en:['Hello, I am the man.','And I am the woman.'],es:['Hola, soy el hombre.','Y yo soy la mujer.'],tr:['Merhaba, ben erkeğim.','Ben de kadınım.'],de:['Hallo, ich bin der Mann.','Und ich bin die Frau.'],it:["Ciao, sono l'uomo.",'E io sono la donna.'],pt:['Olá, eu sou o homem.','E eu sou a mulher.']};
 $('thf').onclick=async()=>{arreter();let n=marche,t=ESSAI[$('vers').value];for(let i of[0,1]){if(n!=marche)return;dire(i?'Femme':'Homme');await parler({tr:t[i],q:i?'Femme':'Homme',e:'Neutre'},regl(),n)}};
+
+async function paires(){arreter();let n=marche,t=ESSAI[$('vers').value],r={...regl(),emo:Math.max(100,+$('emo').value)};for(let e of['Joie','Colère','Tristesse','Peur','Humour'])for(let i of[0,1]){if(n!=marche)return;dire((i?'Femme':'Homme')+' : '+e);await parler({tr:t[i],q:i?'Femme':'Homme',e},r,n)}if(n==marche)dire('Terminé.')}
 
 // ---------- Notes ----------
 function noter(nom,r,a){let k=nom+[r.vit,r.hau,r.emo,r.fond,r.ph,r.pf,r.vh,a?.name].join();if(!notes.some(n=>n.k==k))notes.push({k,nom,r,voix:a?.name||'',vh:r.vh!==''?voix[r.vh]?.name:'',note:0});garder();afficher()}
